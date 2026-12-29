@@ -1,0 +1,99 @@
+erDiagram
+  CUSTOMER ||--o{ ORDER : places
+  CUSTOMER ||--o{ CUSTOMER_REVIEW : writes
+  STORE ||--o{ ORDER : processes
+  STORE ||--o{ ORDER_EVENT : records
+  ORDER ||--|{ ORDER_LINE : contains
+  ORDER ||--o{ PAYMENT : receives
+  ORDER ||--o{ ORDER_EVENT : generates
+  FISH_TYPE ||--o{ ORDER_LINE : includes
+  FISH_TYPE ||--o{ FISH_PRICE : hasPricing
+  FISH_TYPE ||--o{ CUSTOMER_REVIEW : receives
+  FISH_TYPE ||--o{ ORDER_EVENT : references
+
+  CUSTOMER {
+    int customer_id PK
+    string customer_name
+    string email
+    string phone
+    string delivery_address
+    string postcode
+  }
+
+  STORE {
+    int store_id PK
+    string store_name
+    string area
+    string postcode_district
+    date opened_on
+  }
+
+  ORDER {
+    int order_id PK
+    int customer_id FK
+    int store_id FK
+    date order_date
+    string sales_channel
+    string notes
+    string delivery_address
+    string postcode
+  }
+
+  ORDER_LINE {
+    int order_line_id PK
+    int order_id FK
+    int fish_id FK
+    int quantity
+    decimal unit_price_gbp
+    decimal discount_percent
+  }
+
+  PAYMENT {
+    int payment_id PK
+    int order_id FK
+    string method
+    decimal amount_gbp
+    datetime paid_at
+    string status
+  }
+
+  FISH_TYPE {
+    int fish_id PK
+    string name
+    string category
+    string origin
+    string unit
+    boolean msc_certified
+  }
+
+  FISH_PRICE {
+    int fish_price_id PK
+    int fish_id FK
+    decimal price_gbp
+    date valid_from
+    date valid_to
+  }
+
+  ORDER_EVENT {
+    int event_id PK
+    int order_id FK
+    int store_id FK
+    int fish_id FK
+    datetime event_time
+    string event_type
+    string channel
+    int quantity
+    decimal unit_price_gbp
+  }
+
+  CUSTOMER_REVIEW {
+    int review_id PK
+    int customer_id FK
+    int fish_id FK
+    datetime posted_at
+    int rating
+    string title
+    string text
+    int likes
+    string photo_url
+  }
