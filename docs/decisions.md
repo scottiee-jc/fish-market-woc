@@ -1,0 +1,1 @@
+001 - I will be using Google Cloud Platform due to existing knowledge of the platform, free credits with a new opening account, built in budgeting alerts and BigQuery which can act as the data warehouse for this project. It also offers the opportunity to use cloud storage buckets for the raw layer and pub/sub for steaming. 
