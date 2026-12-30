@@ -26,6 +26,7 @@ output/
 *.parquet
 *.duckdb
 *.duckdb.wal
+data/bronze/
 
 # Spark and notebooks
 spark-warehouse/
