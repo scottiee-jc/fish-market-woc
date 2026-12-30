@@ -45,21 +45,33 @@ def main(source_dir):
 
     for name, (source, relative_path) in SOURCES.items():
         folder = bronze / source / f"ingest_date={now:%Y-%m-%d}"
-        folder.mkdir(parents=True, exist_ok=True)
 
         source_path = source_dir / relative_path
         original = sha256(source_path)
 
         already_loaded = False
-        for metadata_path in folder.glob("*.meta.json"):
-            metadata = json.loads(metadata_path.read_text())
-            if metadata.get("file_checksum_sha256") == original:
+        for existing in (bronze / source).glob("ingest_date=*/*"):
+            if existing.is_file() and not existing.name.endswith(".meta.json") and sha256(existing) == original:
+                metadata_path = Path(f"{existing}.meta.json")
+                if not metadata_path.exists():
+                    metadata = {
+                        "source_file_name": name,
+                        "file_checksum_sha256": original,
+                        "ingestion_timestamp": now.isoformat(),
+                        "batch_id": batch_id,
+                    }
+                    metadata_path.write_text(json.dumps(metadata, indent=2))
+                else:
+                    metadata = json.loads(metadata_path.read_text())
+                    if metadata.get("file_checksum_sha256") != original:
+                        raise ValueError(f"Matching file has invalid metadata: {metadata_path}")
                 already_loaded = True
                 break
         if already_loaded:
             print(f"{name} -> already loaded (checksum {original[:12]}...)")
             continue
 
+        folder.mkdir(parents=True, exist_ok=True)
         target = folder / name
         if target.exists():  # never overwrite an earlier load
             target = folder / f"{target.stem}_{now:%H%M%S}_{batch_id[:8]}{target.suffix}"

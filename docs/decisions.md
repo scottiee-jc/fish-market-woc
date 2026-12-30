@@ -9,3 +9,26 @@
 005 - date dimension will be fixed values loaded from a calendar as it will not need to change once loaded.
 
 006 - customer email will be trimmed, lowercased and hashed using SHA-256 to create a normalised customer id, similar to how it is used as customer_ref in reviews. This makes it easier to query different order lines.
+
+007 - Bronze ingestion strategy:
+
+After a successful run, `_reports/<batch_id>.json` contains the batch ID,
+elapsed time in seconds, number of HTTP retries, and records received and
+landed for each API source. Skipped snapshots count as received but not landed;
+review counts sum across pages. Duration covers the run up to report creation.
+Failed runs do not generate a report. A report-writing failure is raised even
+though some or all source data may already have been published.
+
+- For fish and prices, the ingester skips a snapshot when its bytes match a previously landed snapshot, including files in the original flat layout.
+- Changed snapshots are retained. The review watermark lives in `_state/reviews_watermark.json` under the local bronze directory. 
+- Every page uses the same starting watermark. Pages are written under `_staging`, then the
+complete batch is moved into bronze in one operation. Only then is the
+watermark replaced with the greatest `posted_at`
+    - if that replacement fails, the next run recovers it from the published batch's manifest. An empty
+    incremental response creates no review file. An interrupted process can leave files in `_staging`, which are not published or read as bronze data.
+
+The API ingester takes a local exclusive lock, so run only one copy against a
+bronze directory at a time. This design assumes a local filesystem with atomic
+rename and does not implement GCS uploads. It prevents duplicates for a stable
+mock API and a valid checkpoint; it does not remove existing duplicates or
+repair legacy partial batches. 
