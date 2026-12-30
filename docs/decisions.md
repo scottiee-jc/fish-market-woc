@@ -19,16 +19,18 @@ review counts sum across pages. Duration covers the run up to report creation.
 Failed runs do not generate a report. A report-writing failure is raised even
 though some or all source data may already have been published.
 
-- For fish and prices, the ingester skips a snapshot when its bytes match a previously landed snapshot, including files in the original flat layout.
-- Changed snapshots are retained. The review watermark lives in `_state/reviews_watermark.json` under the local bronze directory. 
-- Every page uses the same starting watermark. Pages are written under `_staging`, then the
-complete batch is moved into bronze in one operation. Only then is the
-watermark replaced with the greatest `posted_at`
-    - if that replacement fails, the next run recovers it from the published batch's manifest. An empty
-    incremental response creates no review file. An interrupted process can leave files in `_staging`, which are not published or read as bronze data.
+- For fish and prices, the ingester skips snapshots whose checksum matches a
+  bucket metadata sidecar with an existing payload. Changed snapshots are
+  retained; stored content is not revalidated.
+- API ingestion uses GCS only. The review watermark lives in
+  `bronze/_state/reviews_watermark.json` in the bucket; existing local data is
+  not imported or modified.
+- Every review page uses the same starting watermark. All pages are fetched
+  before upload, and the watermark is updated to the greatest `posted_at` only after uploads succeed. An empty incremental response creates no review file.
+- There is no mechanism for a manifest recovery at this moment. Failed uploads or checkpoint updates can leave review files behind and cause duplicates on retry; inspect and reconcile affected batches manually. A failed snapshot or metadata upload can also leave orphaned objects. Old manifests are ignored.
 
-The API ingester takes a local exclusive lock, so run only one copy against a
-bronze directory at a time. This design assumes a local filesystem with atomic
-rename and does not implement GCS uploads. It prevents duplicates for a stable
-mock API and a valid checkpoint; it does not remove existing duplicates or
-repair legacy partial batches. 
+Run only one API ingestion at a time against a bronze destination, including
+across machines; overlapping runs can publish duplicate batches. The GCS
+watermark generation check protects checkpoint updates but does not prevent
+duplicate batches. This does not remove existing duplicates or repair legacy
+partial batches. The separate file ingester remains local-only.
