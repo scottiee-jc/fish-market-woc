@@ -1,8 +1,9 @@
-"""Store API responses, metadata and the review watermark in GCS."""
+"""Store bronze files, API responses and metadata in GCS."""
 
 import hashlib
 import json
 import logging
+import mimetypes
 from datetime import datetime, timezone
 
 from google.api_core.exceptions import NotFound
@@ -29,10 +30,43 @@ class GCSStorage:
         self.bucket = bucket
         self.watermark_generation = 0
 
-    def _put(self, key, content, generation=0):
+    def _put(self, key, content, generation=0, content_type="application/json"):
         self.bucket.blob(key).upload_from_string(
-            content, content_type="application/json", if_generation_match=generation
+            content, content_type=content_type, if_generation_match=generation
         )
+
+    def _has_checksum(self, prefix, checksum, label):
+        for blob in self.bucket.list_blobs(prefix=prefix):
+            if blob.name.endswith(".meta.json"):
+                metadata = json.loads(blob.download_as_bytes())
+                if metadata["file_checksum_sha256"] == checksum:
+                    if not self.bucket.blob(blob.name[:-len(".meta.json")]).exists():
+                        raise ValueError(f"{label} payload is missing for gs://{self.bucket.name}/{blob.name}")
+                    return True
+        return False
+
+    def land_file(self, source, path, batch_id, now):
+        content = path.read_bytes()
+        checksum = hashlib.sha256(content).hexdigest()
+        if self._has_checksum(f"{source}/", checksum, "File"):
+            LOGGER.info("%s -> already loaded (checksum %s)", path.name, checksum[:12])
+            return False
+
+        prefix = f"{source}/ingest_date={now:%Y-%m-%d}"
+        key = f"{prefix}/{path.name}"
+        if self.bucket.blob(key).exists():
+            key = f"{prefix}/{path.stem}_{batch_id}{path.suffix}"
+        metadata = {
+            "source_file_name": path.name,
+            "file_checksum_sha256": checksum,
+            "ingestion_timestamp": now.isoformat(),
+            "batch_id": batch_id,
+        }
+        content_type = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
+        self._put(key, content, content_type=content_type)
+        self._put(f"{key}.meta.json", json.dumps(metadata, indent=2))
+        LOGGER.info("%s -> gs://%s/%s", path.name, self.bucket.name, key)
+        return True
 
     def _upload_response(self, source, filename, response, batch_id, now):
         prefix = f"api_{source}/ingest_date={now:%Y-%m-%d}/batch={batch_id}"
@@ -49,14 +83,9 @@ class GCSStorage:
 
     def land_snapshot(self, source, response, batch_id, now):
         checksum = hashlib.sha256(response.content).hexdigest()
-        for blob in self.bucket.list_blobs(prefix=f"api_{source}/"):
-            if blob.name.endswith(".meta.json"):
-                metadata = json.loads(blob.download_as_bytes())
-                if metadata["file_checksum_sha256"] == checksum:
-                    if not self.bucket.blob(blob.name[:-len(".meta.json")]).exists():
-                        raise ValueError(f"Snapshot payload is missing for gs://{self.bucket.name}/{blob.name}")
-                    LOGGER.info("Skipping unchanged %s snapshot", source)
-                    return False
+        if self._has_checksum(f"api_{source}/", checksum, "Snapshot"):
+            LOGGER.info("Skipping unchanged %s snapshot", source)
+            return False
         self._upload_response(source, f"{source}_{batch_id}.json", response, batch_id, now)
         return True
 
