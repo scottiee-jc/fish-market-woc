@@ -14,6 +14,11 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
+if __package__:
+    from . import bronze_storage as storage
+else:
+    import bronze_storage as storage
+
 # file name -> (bronze source folder, path relative to source_dir)
 SOURCES = {
     "fish_market_sales.csv": ("market_sales", "raw/fish_market_sales.csv"),
