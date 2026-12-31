@@ -9,3 +9,28 @@
 005 - date dimension will be fixed values loaded from a calendar as it will not need to change once loaded.
 
 006 - customer email will be trimmed, lowercased and hashed using SHA-256 to create a normalised customer id, similar to how it is used as customer_ref in reviews. This makes it easier to query different order lines.
+
+007 - Bronze ingestion strategy:
+
+After a successful run, `_reports/<batch_id>.json` contains the batch ID,
+elapsed time in seconds, number of HTTP retries, and records received and
+landed for each API source. Skipped snapshots count as received but not landed;
+review counts sum across pages. Duration covers the run up to report creation.
+Failed runs do not generate a report. A report-writing failure is raised even
+though some or all source data may already have been published.
+
+- For fish and prices, the ingester skips snapshots whose checksum matches a
+  bucket metadata sidecar with an existing payload. Changed snapshots are
+  retained; stored content is not revalidated.
+- API ingestion uses GCS only. The review watermark lives in
+  `bronze/_state/reviews_watermark.json` in the bucket; existing local data is
+  not imported or modified.
+- Every review page uses the same starting watermark. All pages are fetched
+  before upload, and the watermark is updated to the greatest `posted_at` only after uploads succeed. An empty incremental response creates no review file.
+- There is no mechanism for a manifest recovery at this moment. Failed uploads or checkpoint updates can leave review files behind and cause duplicates on retry; inspect and reconcile affected batches manually. A failed snapshot or metadata upload can also leave orphaned objects. Old manifests are ignored.
+
+Run only one API ingestion at a time against a bronze destination, including
+across machines; overlapping runs can publish duplicate batches. The GCS
+watermark generation check protects checkpoint updates but does not prevent
+duplicate batches. This does not remove existing duplicates or repair legacy
+partial batches. The separate file ingester remains local-only.
