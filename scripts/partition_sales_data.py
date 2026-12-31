@@ -1,5 +1,6 @@
 import pandas as pd
-from deltalake import write_deltalake, DeltaTable
+from deltalake import write_deltalake, DeltaTable, Field
+from deltalake._internal import PrimitiveType
 
 
 def partition_sales_data(sales_df: pd.DataFrame):
@@ -15,6 +16,13 @@ def partition_sales_data(sales_df: pd.DataFrame):
 
     return partitions
 
+def schema_evolution(delta_table: DeltaTable):
+    # Add a new column 'currency' to the Delta table schema
+    delta_table.alter.add_columns(
+        Field("currency", PrimitiveType("string"), nullable=True)
+    )
+    delta_table.update(new_values={"currency": "GBP"})
+
 def main():
     # Example usage
     table_path = "data/raw/fish_market_sales.parquet"
@@ -23,6 +31,15 @@ def main():
     partitions = partition_sales_data(sales_df)
     for (year, month), partition_df in partitions.items():
         print(f"Partition for {year}-{month} has {len(partition_df)} records.")
+        sales_path = f"data/delta/sales/year={year}/month={month}"
+        write_deltalake(sales_path, partition_df, mode="append")
+
+    for (year, month), partition_df in partitions.items():
+        schema_evolution(DeltaTable(f"data/delta/sales/year={year}/month={month}"))
+
+        print(f"Partition for {year}-{month} has {len(partition_df)} records and {len(DeltaTable(f'data/delta/sales/year={year}/month={month}').schema().fields)} columns.")
+
+
 
 if __name__ == "__main__":
     main()

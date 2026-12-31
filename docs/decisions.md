@@ -45,3 +45,6 @@ Python scripts denoted 'bronze' will write to the bronze bucket, scripts denoted
 
 
 010 - Delta Lake will be used to store the silver and gold layers as it allows for ACID transactions, schema enforcement and time travel. It works well with Google Cloud Storage and can be queried using Python with deltalake library. It also allows for easier data management and versioning of the data.
+
+011 - The silver layer will not be partitioned as at 17,000 rows across roughly two years, daily partitioning could create hundreds of tiny files, making overhead greater than the data it saves reading.
+
