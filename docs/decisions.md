@@ -34,3 +34,17 @@ across machines; overlapping runs can publish duplicate batches. The GCS
 watermark generation check protects checkpoint updates but does not prevent
 duplicate batches. This does not remove existing duplicates or repair legacy
 partial batches. The separate file ingester remains local-only.
+
+009 -  storage structure: 3 seperate buckets will be used for bronze, silver and gold layers. The bronze layer will contain the raw data as received from the source, the silver layer will contain cleaned and conformed data and the gold layer will contain the star schema ready for BI and ML.
+
+gs://woc-fish-market-bronze/
+gs://woc-fish-market-silver/
+gs://woc-fish-market-gold/
+
+Python scripts denoted 'bronze' will write to the bronze bucket, scripts denoted 'silver' will write to the silver bucket and scripts denoted 'gold' will write to the gold bucket.
+
+
+010 - Delta Lake will be used to store the silver and gold layers as it allows for ACID transactions, schema enforcement and time travel. It works well with Google Cloud Storage and can be queried using Python with deltalake library. It also allows for easier data management and versioning of the data.
+
+011 - The silver layer will not be partitioned as at 17,000 rows across roughly two years, daily partitioning could create hundreds of tiny files, making overhead greater than the data it saves reading.
+
