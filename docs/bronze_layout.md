@@ -94,7 +94,7 @@ python3 scripts/mock_api.py
 
 # Terminal 2: bucket name only, without gs://
 python3 src/ingestion/ingest_api.py --bucket woc-fish-market-bronze
-```
+
 
 The ingester stores each original JSON response under
 `api_<source>/ingest_date=YYYY-MM-DD/batch=<batch_id>/`, with a
@@ -104,6 +104,7 @@ Existing local files are not changed. HTTP 503 responses are retried up to five 
 - `src/ingestion/ingest_api.py` handles API requests and pagination;
 - `src/ingestion/bronze_storage.py` handles GCS storage.
 `src/ingestion/land_bronze.py` uses the same storage module for source files.
+- Raw files have been uploaded to GCS as well.
 
 After a successful run, `_reports/<batch_id>.json` contains the batch ID, duration, HTTP retry count and records received and landed per source. Skipped snapshots count as received but not landed.
 Failed runs have no success report; a report-writing failure is raised even if some or all data has already been published.
