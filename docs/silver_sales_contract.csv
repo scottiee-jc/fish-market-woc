@@ -1,0 +1,17 @@
+column_name,type,nullable,allowed_values,rule
+order_line_id,bigint,no,> 0,Unique; keep the latest version of a duplicate
+order_id,bigint,no,> 0,Identifies the order; repeats across its lines
+order_date,date,no,Not in the future,UK local date if the source is a timestamp
+customer_id,varchar(64),yes,64 lowercase hex characters,SHA-256 of trimmed lowercased email; null if no email (Unknown customer in gold)
+customer_name,varchar(200),yes,Any text,Trim spaces
+email,varchar(254),yes,Valid email format,Trim and lowercase
+phone,varchar(20),yes,Digits with optional leading +,Remove spaces and punctuation; keep leading zero
+delivery_address,varchar(300),yes,Any text,Trim and collapse repeated spaces
+delivery_postcode,varchar(8),yes,UK postcode format,Uppercase; one space before the last three characters
+store_id,bigint,no,> 0,Must exist in stores
+fish_id,bigint,no,> 0,Must exist in fish
+sales_channel,varchar(10),no,walk_in|phone|online,Trim; lowercase; map variants such as web to online
+quantity,"numeric(10,3)",no,> 0,In the fish's unit; returns are out of scope
+unit_price_gbp,"numeric(10,2)",no,> 0,Price charged; strip any pound sign
+discount_percent,"numeric(5,2)",no,0 to 100,Missing becomes 0
+loaded_at,timestamptz,no,Any,Set by the pipeline

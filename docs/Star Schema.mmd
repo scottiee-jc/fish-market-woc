@@ -1,0 +1,80 @@
+erDiagram
+    FACT_SALES ||--o{ DIM_DATE : "date_key"
+    FACT_SALES ||--o{ DIM_CUSTOMER : "customer_key"
+    FACT_SALES ||--o{ DIM_FISH : "fish_key"
+    FACT_SALES ||--o{ DIM_STORE : "store_key"
+    FACT_SALES ||--o{ DIM_CHANNEL : "channel_key"
+    FACT_REVIEWS ||--o{ DIM_DATE : "date_posted_key"
+    FACT_REVIEWS ||--o{ DIM_CUSTOMER : "customer_key"
+    FACT_REVIEWS ||--o{ DIM_FISH : "fish_key"
+
+    FACT_SALES {
+        string order_id
+        int date_key
+        int customer_key
+        int store_key
+        int channel_key
+        int fish_key
+        decimal quantity
+        decimal discount_amount_gbp
+        decimal gross_amount_gbp
+        decimal net_amount_gbp
+    }
+
+    FACT_REVIEWS {
+        string review_id
+        int customer_key
+        int fish_key
+        int date_posted_key
+        decimal rating
+        int likes
+        boolean has_photo
+    }
+
+    DIM_CUSTOMER {
+        int customer_key
+        string customer_id
+        string postcode_district
+        string delivery_address
+        string customer_name
+        string email
+        string phone
+        date valid_from
+        date valid_to
+        boolean is_current
+    }
+
+    DIM_FISH {
+        int fish_key
+        string fish_id
+        string name
+        string category
+        string msc_certified
+        string origin
+        date valid_from
+        date valid_to
+        boolean is_current
+    }
+
+    DIM_STORE {
+        int store_key
+        string store_id
+        string store_name
+        string postcode_district
+        date opened_on
+    }
+
+    DIM_DATE {
+        int date_key
+        date full_date
+        int day_of_week
+        int month_number
+        string month_name
+        int quarter
+        int year
+    }
+
+    DIM_CHANNEL {
+        int channel_key
+        string channel
+    }
